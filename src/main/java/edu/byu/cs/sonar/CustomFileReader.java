@@ -1,7 +1,10 @@
 package edu.byu.cs.sonar;
 
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Scanner;
 
 /**
@@ -9,9 +12,14 @@ import java.util.Scanner;
  */
 class CustomFileReader {
     /**
-     * The scanner that will read the dictionary
+     * Files may only be read from inside this directory (the working directory)
      */
-    private Scanner s;
+    private static final Path BASE_DIR = Path.of("").toAbsolutePath().normalize();
+
+    /**
+     * The path of the file this reader reads from
+     */
+    private final String path;
 
     /**
      * The sentence that will be constructed
@@ -28,14 +36,36 @@ class CustomFileReader {
      * @param fileName the file to be read in
      */
     CustomFileReader(final String fileName) {
+        path = safePath(fileName).toString();
         newSentence = "";
-        try {
-            s = new Scanner(new FileReader(fileName));
-        } catch (FileNotFoundException c) {
-            newSentence = "This isn't going to work out";
-        } finally {
-            count = 0;
+        count = 0;
+    }
+
+    /**
+     * Opens a new Scanner on this reader's file with an explicit encoding.
+     * Callers are responsible for closing it (use try-with-resources).
+     *
+     * @return a Scanner positioned at the start of the file
+     * @throws FileNotFoundException if the file does not exist
+     */
+    private Scanner openScanner() throws FileNotFoundException {
+        return new Scanner(new FileInputStream(path), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Resolves a file name against the working directory and rejects any
+     * path that escapes it (e.g. "../secret.txt" or an absolute path elsewhere)
+     *
+     * @param fileName the requested file
+     * @return the normalized path, guaranteed to be inside BASE_DIR
+     * @throws IllegalArgumentException if the path is outside BASE_DIR
+     */
+    private static Path safePath(final String fileName) {
+        final Path resolved = BASE_DIR.resolve(fileName).normalize();
+        if (!resolved.startsWith(BASE_DIR)) {
+            throw new IllegalArgumentException("File must be inside " + BASE_DIR);
         }
+        return resolved;
     }
 
     /**
@@ -43,11 +73,13 @@ class CustomFileReader {
      *
      * @return how many words in the file
      */
-    int howManyWordsInFile() {
-
-        while (s.hasNext()) {
-            s.next();
-            count++;
+    int howManyWordsInFile() throws FileNotFoundException {
+        try (Scanner s = openScanner()) {
+            count = 0;
+            while (s.hasNext()) {
+                s.next();
+                count++;
+            }
         }
         return count;
     }
@@ -58,10 +90,12 @@ class CustomFileReader {
      * @param index which number word should be taken back
      * @return correct word
      */
-    String returnThatWord(final int index) {
+    String returnThatWord(final int index) throws FileNotFoundException {
         String returnWord = "";
-        for (int i = 0; i < index; i++) {
-            returnWord = s.next();
+        try (Scanner s = openScanner()) {
+            for (int i = 0; i < index; i++) {
+                returnWord = s.next();
+            }
         }
         return returnWord;
     }
@@ -72,14 +106,16 @@ class CustomFileReader {
      *
      * @param letter eventually will be the character we are looking for in the word
      */
-    void findNewWord(final CharSequence letter) {
-        String word = s.next();
+    void findNewWord(final CharSequence letter) throws FileNotFoundException {
+        try (Scanner s = openScanner()) {
+            String word = s.next();
 
-        while (!word.contains(letter)) {
-            word = s.next();
+            while (!word.contains(letter)) {
+                word = s.next();
+            }
+
+            newSentence = newSentence + word + " ";
         }
-
-        newSentence = newSentence + word + " ";
     }
 
     /**
@@ -100,60 +136,30 @@ class CustomFileReader {
         newSentence = betterSentence;
     }
 
-    /**
-     * This is a private getter since only this class will
-     * make use of it
-     *
-     * @return the number of words in the dictionary
-     */
     private int getCount() {
         return count;
     }
 
-    /**
-     * This is another private getter
-     *
-     * @return the number of words in the dictionary
-     */
-    private Scanner getScanner() {
-        return s;
+    private String getPath() {
+        return path;
     }
 
-    /**
-     * Returns a hash number so this data type can be used for
-     * bucketing and stored in a Hash implementation like a
-     * HashMap, HashTable, HashSet, etc.
-     *
-     * @return hashcode for this specific instance of a reader
-     */
     @Override
     public int hashCode() {
-        return Integer.parseInt(newSentence) * count * 3;
+        return Objects.hash(path, newSentence, count);
     }
 
-    /**
-     * Returns information: of the sentence this reader holds,
-     * as well as the number of words in the dictionary from
-     * which this reader reads.
-     *
-     * @return String for this specific instance of a reader
-     */
     @Override
     public String toString() {
         return newSentence + " " + count;
     }
-
-    /**
-     * Checks if the object being processed is an
-     * instance of this exact class. That includes
-     * type and member variables.
-     *
-     * @param object data type sent to be processed
-     * @return true or false based on the processed object
-     */
+    
     @Override
     public boolean equals(final Object object) {
-        if (object.getClass() != this.getClass()) {
+        if (this == object) {
+            return true;
+        }
+        if (object == null || object.getClass() != this.getClass()) {
             return false;
         }
 
@@ -167,6 +173,6 @@ class CustomFileReader {
             return false;
         }
 
-        return comparedReader.getScanner() == s;
+        return comparedReader.getPath().equals(path);
     }
 }

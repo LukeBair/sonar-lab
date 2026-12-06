@@ -1,11 +1,15 @@
 package edu.byu.cs.sonar;
 
+import java.io.FileNotFoundException;
+
 /**
  * This program has the same functionality of last week's program.
  * The only changes are in comments, the three @Override functions,
  * a few extra getters, and the use of a String instead of a List
  * for our sentence we create.
  */
+// a console program that prints to system.out
+@SuppressWarnings("squid:S106")
 class Main {
     /**
      * This program will take four arguments.
@@ -20,17 +24,21 @@ class Main {
         final CustomFileReader reader3 = new CustomFileReader(args[2]);
         final int numberOfWords = Integer.parseInt(args[3]);
 
-        for (int i = 0; i < numberOfWords; i++) {
-            int howManyWords;
-            howManyWords = reader1.howManyWordsInFile();
-            final String wordFromIndex = reader2.returnThatWord(howManyWords);
-            final CharSequence firstLetter = wordFromIndex.substring(0, 1).toLowerCase();
-            reader3.findNewWord(firstLetter);
+        try {
+            for (int i = 0; i < numberOfWords; i++) {
+                int howManyWords;
+                howManyWords = reader1.howManyWordsInFile();
+                final String wordFromIndex = reader2.returnThatWord(howManyWords);
+                final CharSequence firstLetter = wordFromIndex.substring(0, 1).toLowerCase();
+                reader3.findNewWord(firstLetter);
+            }
+
+            final String sentenceForReader1 = reader3.getNewSentence();
+            reader1.setNewSentence(sentenceForReader1);
+
+            System.out.println(reader1.getNewSentence());
+        } catch (FileNotFoundException e) {
+            System.err.println("Could not find file: " + e.getMessage());
         }
-
-        final String sentenceForReader1 = reader3.getNewSentence();
-        reader1.setNewSentence(sentenceForReader1);
-
-        System.out.println(reader1.getNewSentence());
     }
 }
