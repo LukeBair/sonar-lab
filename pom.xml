@@ -21,8 +21,10 @@
         <sonar.java.libraries>target/classes</sonar.java.libraries>
         <!-- Tells Sonar to exclude these directories for analysis -->
         <sonar.exclusions>target/**/*</sonar.exclusions>
-        <!-- We are not using source control, so SCM is disabled -->
-        <sonar.scm.disabled>true</sonar.scm.disabled>
+        <!-- SonarCloud connection -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>lukebair</sonar.organization>
+        <sonar.projectKey>LukeBair_sonar-lab</sonar.projectKey>
         <!-- Configures code coverage analysis. We are using Jacoco -->
         <sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
         <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
@@ -31,7 +33,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <surefire.version>3.0.0-M5</surefire.version>
         <junit.jupiter.version>5.6.2</junit.jupiter.version>
-        <sonar.maven.version>3.7.0.1746</sonar.maven.version>
+        <sonar.maven.version>5.9.0.7382</sonar.maven.version>
     </properties>
 
     <dependencies>
@@ -74,20 +76,11 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Runs SonarQube analysis automatically when mvn package or mvn install is called -->
+            <!-- SonarQube scanner; run explicitly with `mvn verify sonar:sonar` (done by the GitHub Action) -->
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
                 <version>${sonar.maven.version}</version>
-                <executions>
-                    <execution>
-                        <id>sonar</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>sonar</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>
